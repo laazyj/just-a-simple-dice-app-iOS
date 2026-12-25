@@ -274,6 +274,11 @@ jobs:
       # are a cache-poisoning risk.
       - uses: ruby/setup-ruby@7f797815d8adceb1c412e7abefdd1ab4abc47a5f # v1.335.0
 
+      # Its own step, before the App Store Connect key is on the runner, so
+      # gems' install scripts can't read it.
+      - name: Install fastlane
+        run: bundle install --jobs 4
+
       - name: Build and upload
         id: upload
         env:
@@ -283,7 +288,6 @@ jobs:
         run: |
           export ASC_KEY_PATH="$RUNNER_TEMP/AuthKey.p8"
           printf '%s\n' "$ASC_KEY_P8" > "$ASC_KEY_PATH"
-          bundle install --jobs 4
           bundle exec fastlane beta
 
   # Keeps a release PR open that bumps the version and changelog from the
@@ -294,6 +298,9 @@ jobs:
     needs: [swiftlint, actionlint, zizmor, gitleaks, build]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    # Holds RELEASE_PLEASE_TOKEN and only deploys from main, so workflows on
+    # other branches can't read the token.
+    environment: release
     permissions:
       contents: write
       pull-requests: write
@@ -357,6 +364,10 @@ jobs:
           gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY"
           --name app-store-screenshots --dir "$RUNNER_TEMP/app-store-screenshots"
 
+      # Without the App Store Connect key; see the testflight job.
+      - name: Install fastlane
+        run: bundle install --jobs 4
+
       - name: Submit build ${{ needs.testflight.outputs.build_number }}
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -369,5 +380,4 @@ jobs:
         run: |
           export ASC_KEY_PATH="$RUNNER_TEMP/AuthKey.p8"
           printf '%s\n' "$ASC_KEY_P8" > "$ASC_KEY_PATH"
-          bundle install --jobs 4
           bundle exec fastlane submit "version:$VERSION" "build_number:$BUILD_NUMBER"
