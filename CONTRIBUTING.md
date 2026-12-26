@@ -107,3 +107,15 @@ hand with `bundle exec fastlane submit version:X.Y.Z build_number:N`.
 App Store Connect closes a version to new builds once it's submitted, so
 TestFlight builds from commits after a release tag use the next patch
 version (e.g. `1.1.1` after `v1.1.0`) until the next release PR bumps it.
+
+## CI secrets
+
+Secrets live in GitHub environments, not at repository level, so that only
+jobs running on `main` can read them. Limit each environment's deployment
+branches to `main`:
+
+| Environment | Secrets | Required reviewer |
+| --- | --- | --- |
+| `testflight` | `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` | No |
+| `release` | `RELEASE_PLEASE_TOKEN` | No |
+| `app-store` | `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` | Yes |
